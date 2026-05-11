@@ -1,6 +1,6 @@
 import streamlit as st
 from app.data import DataManager
-from app.services import UserService, ProductService
+from app.services import UserService, ProductService, OrderService
 from app.ai_assistant import AIChatAssistant
 from app.pages import (
     render_login_page,
@@ -8,6 +8,7 @@ from app.pages import (
     render_home_page,
     render_owner_dashboard,
     render_employee_dashboard,
+    render_customer_dashboard,
 )
 
 st.set_page_config(
@@ -51,6 +52,10 @@ def render_sidebar():
                 if st.button('Employee Dashboard', key='employee_btn', use_container_width=True):
                     st.session_state.page = 'employee'
                     st.rerun()
+            if st.session_state.role == 'Customer':
+                if st.button('Customer Page', key='customer_btn', use_container_width=True):
+                    st.session_state.page = 'customer'
+                    st.rerun()
             st.divider()
             if st.button('Logout', key='logout_btn', use_container_width=True):
                 st.session_state.logged_in = False
@@ -72,6 +77,7 @@ def main():
     data_manager = DataManager()
     user_service = UserService(data_manager)
     product_service = ProductService(data_manager)
+    order_service = OrderService(data_manager, product_service)
     assistant = AIChatAssistant(product_service)
 
     render_sidebar()
@@ -95,6 +101,12 @@ def main():
             st.error('You do not have permission to view this page.')
             st.stop()
         render_employee_dashboard(product_service, assistant)
+    elif st.session_state.page == 'customer':
+        require_login()
+        if st.session_state.role != 'Customer':
+            st.error('You do not have permission to view this page.')
+            st.stop()
+        render_customer_dashboard(product_service, assistant, st.session_state.user['email'], order_service)
 
 
 if __name__ == '__main__':

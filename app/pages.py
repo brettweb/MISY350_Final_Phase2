@@ -6,7 +6,7 @@ from app.services import User
 def show_test_accounts():
     with st.container(border=True):
         st.markdown('### Test Accounts')
-        col1, col2 = st.columns(2)
+        col1, col2 , col3 = st.columns(3)
         with col1:
             st.markdown('**Owner**')
             st.write('Email: owner@shop.com')
@@ -15,6 +15,10 @@ def show_test_accounts():
             st.markdown('**Employee**')
             st.write('Email: employee@shop.com')
             st.write('Password: employee123')
+        with col3: 
+            st.markdown('**Customer**')
+            st.write('Email: customer@shop.com')
+            st.write('Password: customer123')
 
 
 def render_login_page(user_service):
@@ -48,7 +52,7 @@ def render_register_page(user_service):
         full_name = st.text_input('Full Name')
         email = st.text_input('Email')
         password = st.text_input('Password', type='password')
-        role = st.selectbox('Select Role', ['Owner', 'Employee'])
+        role = st.selectbox('Select Role', ['Owner', 'Employee', 'Customer'])
         submitted = st.form_submit_button('Create Account', use_container_width=True)
     if submitted:
         success, message = user_service.register_user(full_name, email, password, role)
@@ -233,6 +237,96 @@ def render_employee_dashboard(product_service, assistant):
     with tab4:
         render_ai_assistant(assistant, 'employee')
 
+def render_customer_dashboard(product_service, assistant, user_email, order_service):
+    st.title('Customer Page')
+    st.caption('Customers can place orders and use AI assistance.')
+
+    tab1, tab2, tab3 = st.tabs(['Client Order', 'Order History', 'AI Assistance'])
+
+    with tab1:
+        st.subheader('Client Order')
+
+        products = product_service.get_all_products()
+
+        if not products:
+            st.warning('No products are available right now.')
+        else:
+            available_products = [item for item in products if item['stock'] > 0]
+
+            if not available_products:
+                st.error('All products are currently out of stock.')
+            else:
+                selected_product = st.selectbox(
+                    'Product Name',
+                    options=available_products,
+                    key='customer_product_selector',
+                    format_func=lambda item: item['name']
+                )
+
+                st.write(f"**Price:** ${selected_product['price']:.2f}")
+                st.write(f"**Current Stock:** {selected_product['stock']} available")
+
+                quantity = st.number_input(
+                    'Quantity',
+                    min_value=1,
+                    max_value=int(selected_product['stock']),
+                    value=1,
+                    step=1,
+                    key='customer_quantity'
+                )
+
+                total_price = float(selected_product['price']) * int(quantity)
+                st.info(f"Total Amount: ${total_price:.2f}")
+
+                if st.button('Buy', key='customer_buy_button', type='primary', use_container_width=True):
+                    success, message = product_service.log_sale(selected_product['id'], quantity)
+
+                    if success:
+                        # Create order record
+                        order_service.create_order(
+                            user_email,
+                            selected_product['id'],
+                            selected_product['name'],
+                            quantity,
+                            selected_product['price']
+                        )
+                        st.success('Order successful.')
+                        time.sleep(0.5)
+                        st.rerun()
+                    else:
+                        st.error(message)
+
+    with tab2:
+        st.subheader('Your Order History')
+        customer_orders = order_service.get_customer_orders(user_email)
+        
+        if not customer_orders:
+            st.info('You have no orders yet.')
+        else:
+            for order in customer_orders:
+                col1, col2, col3, col4, col5, col6 = st.columns(6)
+                with col1:
+                    st.write(f"**{order['product_name']}**")
+                with col2:
+                    st.write(f"Qty: {order['quantity']}")
+                with col3:
+                    st.write(f"${order['total']:.2f}")
+                with col4:
+                    st.write(order['created_at'])
+                with col5:
+                    st.write(order['id'])
+                with col6:
+                    if st.button('Delete', key=f"delete_order_{order['id']}", use_container_width=True):
+                        success, del_message = order_service.delete_order(order['id'])
+                        if success:
+                            st.success('Order deleted and stock updated.')
+                            time.sleep(0.5)
+                            st.rerun()
+                        else:
+                            st.error(del_message)
+
+    with tab3:
+        render_ai_assistant(assistant, 'customer')
 
 def render_ai_assistant(assistant, role_key):
     st.subheader('AI Inventory Assistant')

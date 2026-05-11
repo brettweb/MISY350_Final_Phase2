@@ -5,6 +5,7 @@ from datetime import datetime
 DATA_FOLDER = Path('.')
 USERS_FILE = DATA_FOLDER / 'users.json'
 PRODUCTS_FILE = DATA_FOLDER / 'products.json'
+ORDERS_FILE = DATA_FOLDER / 'orders.json'
 
 
 def now_string():
@@ -26,6 +27,14 @@ DEFAULT_USERS = [
         'email': 'employee@shop.com',
         'password': 'employee123',
         'role': 'Employee',
+        'created_at': '2026-04-10 10:23:39'
+    },
+    {
+        'id': 'U003',
+        'full_name': 'Default Customer',
+        'email': 'customer@shop.com',
+        'password': 'customer123',
+        'role': 'Customer',
         'created_at': '2026-04-10 10:23:39'
     }
 ]
@@ -66,11 +75,14 @@ DEFAULT_PRODUCTS = [
     }
 ]
 
+DEFAULT_ORDERS = []
+
 
 class DataManager:
-    def __init__(self, users_file=USERS_FILE, products_file=PRODUCTS_FILE):
+    def __init__(self, users_file=USERS_FILE, products_file=PRODUCTS_FILE, orders_file=ORDERS_FILE):
         self.users_file = Path(users_file)
         self.products_file = Path(products_file)
+        self.orders_file = Path(orders_file)
         self.setup_files()
 
     def setup_files(self):
@@ -78,6 +90,8 @@ class DataManager:
             self.save_json(self.users_file, DEFAULT_USERS)
         if not self.products_file.exists():
             self.save_json(self.products_file, DEFAULT_PRODUCTS)
+        if not self.orders_file.exists():
+            self.save_json(self.orders_file, DEFAULT_ORDERS)
 
     def load_json(self, file_path):
         with open(file_path, 'r') as file:
@@ -98,6 +112,12 @@ class DataManager:
 
     def save_products(self, products):
         self.save_json(self.products_file, products)
+
+    def load_orders(self):
+        return self.load_json(self.orders_file)
+
+    def save_orders(self, orders):
+        self.save_json(self.orders_file, orders)
 
 
 def generate_user_id(users):

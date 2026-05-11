@@ -133,3 +133,60 @@ class UserService:
                 'created_at': user['created_at']
             })
         return safe_users
+
+
+class OrderService:
+    def __init__(self, data_manager, product_service):
+        self.data_manager = data_manager
+        self.product_service = product_service
+
+    def get_all_orders(self):
+        return self.data_manager.load_orders()
+
+    def create_order(self, user_email, product_id, product_name, quantity, price):
+        orders = self.get_all_orders()
+        order_id = f"ORD{len(orders) + 1:03d}"
+        new_order = {
+            'id': order_id,
+            'user_email': user_email,
+            'product_id': product_id,
+            'product_name': product_name,
+            'quantity': quantity,
+            'price': price,
+            'total': float(price) * int(quantity),
+            'created_at': now_string()
+        }
+        orders.append(new_order)
+        self.data_manager.save_orders(orders)
+        return new_order
+
+    def get_customer_orders(self, user_email):
+        all_orders = self.get_all_orders()
+        return [order for order in all_orders if order['user_email'] == user_email]
+
+    def delete_order(self, order_id):
+        orders = self.get_all_orders()
+        order_to_delete = None
+        
+        for order in orders:
+            if order['id'] == order_id:
+                order_to_delete = order
+                break
+        
+        if order_to_delete:
+            # Restore the stock
+            products = self.product_service.get_all_products()
+            for product in products:
+                if product['id'] == order_to_delete['product_id']:
+                    product['stock'] += int(order_to_delete['quantity'])
+                    product['sales'] -= int(order_to_delete['quantity'])
+                    self.data_manager.save_products(products)
+                    break
+            
+            # Remove the order
+            new_orders = [order for order in orders if order['id'] != order_id]
+            self.data_manager.save_orders(new_orders)
+            return True, 'Order deleted successfully.'
+        
+        return False, 'Order not found.'
+

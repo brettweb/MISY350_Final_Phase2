@@ -14,5 +14,21 @@
         "password": "employee123",
         "role": "Employee",
         "created_at": "2026-04-10 10:23:39"
+    },
+    {
+        "id": "U003",
+        "full_name": "Default Customer",
+        "email": "customer@shop.com",
+        "password": "customer123",
+        "role": "Customer",
+        "created_at": "2026-04-10 10:23:39"
+    },
+    {
+        "id": "U004",
+        "full_name": "Ishan Patel",
+        "email": "ishapatel2233@gmail.com",
+        "password": "ishanpatel1133",
+        "role": "Customer",
+        "created_at": "2026-05-11 02:28:57"
     }
 ]
