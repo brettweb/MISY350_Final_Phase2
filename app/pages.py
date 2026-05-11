@@ -76,29 +76,38 @@ def render_home_page(user_service, product_service):
     m3.metric('Total Sales Logged', sum(item.get('sales', 0) for item in products))
     m4.metric('User Role', current_user.role)
 
+    if top_sellers:
+        st.divider()
+        st.subheader('Top Seller Snapshot')
+        top = top_sellers[0]
+        st.write(f"The current top seller is **{top['name']}** with **{top['sales']}** sales logged.")
+
     st.divider()
-    tab1, tab2, tab3 = st.tabs(['Products', 'Low Stock', 'Users'])
+
+    if current_user.can_view_users():
+        tab1, tab2, tab3 = st.tabs(['Products', 'Low Stock', 'Users'])
+    else:
+        tab1, tab2 = st.tabs(['Products', 'Low Stock'])
+
     with tab1:
         st.subheader('Product Inventory')
         st.dataframe(products, use_container_width=True, hide_index=True)
+
     with tab2:
         st.subheader('Items That Need Attention')
         if low_stock:
             st.dataframe(low_stock, use_container_width=True, hide_index=True)
         else:
             st.success('No low stock items right now.')
-    with tab3:
-        if current_user.can_view_users():
-            st.subheader('Registered Users')
-            st.dataframe(user_service.safe_users_table(), use_container_width=True, hide_index=True)
-        else:
-            st.info('Only owners can view the user list.')
 
-    if top_sellers:
-        st.divider()
-        st.subheader('Top Seller Snapshot')
-        top = top_sellers[0]
-        st.write(f"The current top seller is **{top['name']}** with **{top['sales']}** sales logged.")
+    if current_user.can_view_users():
+        with tab3:
+            st.subheader('Registered Users')
+            st.dataframe(
+                user_service.safe_users_table(),
+                use_container_width=True,
+                hide_index=True
+            )
 
 
 def render_owner_dashboard(product_service, user_service, assistant):
